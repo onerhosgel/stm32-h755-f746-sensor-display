@@ -18,9 +18,8 @@
           {
             "Type": "TextArea",
             "Name": "textArea1",
-            "X": 180,
-            "Y": 103,
-            "Width": 300,
+            "Y": 46,
+            "Width": 225,
             "Height": 40,
             "TextId": "__SingleUse_DLDS",
             "TextRotation": "0",
@@ -30,41 +29,49 @@
             }
           },
           {
-            "Type": "ButtonWithLabel",
-            "Name": "buttonWithLabel1",
-            "X": 171,
-            "Y": 16,
-            "Width": 138,
-            "Height": 36,
-            "Pressed": "__generated\\alternate_theme_images_widgets_button_regular_height_36_small_rounded_action.png",
-            "Released": "__generated\\alternate_theme_images_widgets_button_regular_height_36_small_rounded_action.png",
-            "TextId": "__SingleUse_5M9O",
-            "ReleasedColor": {
-              "Red": 199,
-              "Green": 34,
-              "Blue": 34
-            },
-            "PressedColor": {
-              "Red": 255,
-              "Green": 255,
-              "Blue": 255
-            },
-            "TextRotation": "0"
-          }
-        ],
-        "Interactions": [
+            "Type": "TextArea",
+            "Name": "textArea2",
+            "X": 240,
+            "Y": 181,
+            "Width": 225,
+            "Height": 40,
+            "TextId": "__SingleUse_MMD3",
+            "TextRotation": "0",
+            "Wildcard1": {
+              "UseBuffer": true,
+              "BufferSize": 20
+            }
+          },
           {
-            "InteractionName": "Interaction1",
-            "Trigger": {
-              "Type": "TriggerClicked",
-              "TriggerComponent": "buttonWithLabel1"
-            },
-            "Action": {
-              "Type": "ActionCustom",
-              "FunctionName": "butonBasildi"
+            "Type": "TextArea",
+            "Name": "textArea3",
+            "X": 5,
+            "Y": 181,
+            "Width": 225,
+            "Height": 40,
+            "TextId": "__SingleUse_WOIK",
+            "TextRotation": "0",
+            "Wildcard1": {
+              "UseBuffer": true,
+              "BufferSize": 20
+            }
+          },
+          {
+            "Type": "TextArea",
+            "Name": "textArea4",
+            "X": 230,
+            "Y": 46,
+            "Width": 225,
+            "Height": 40,
+            "TextId": "__SingleUse_LXJI",
+            "TextRotation": "0",
+            "Wildcard1": {
+              "UseBuffer": true,
+              "BufferSize": 20
             }
           }
-        ]
+        ],
+        "Interactions": []
       }
     ],
     "CustomContainerDefinitions": [],

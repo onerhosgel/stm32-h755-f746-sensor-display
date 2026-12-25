@@ -4,9 +4,11 @@
 extern "C"
 {
     extern volatile uint32_t g_sensorPacketCount;
+
     extern volatile int32_t g_temperature10;
     extern volatile int32_t g_humidity10;
     extern volatile int32_t g_pressure10;
+
     extern volatile uint16_t g_red;
     extern volatile uint16_t g_green;
     extern volatile uint16_t g_blue;
@@ -14,7 +16,7 @@ extern "C"
 }
 
 Screen1View::Screen1View()
-    : x_degeri(2),
+    : x_degeri(0),
       saniye_sayaci(0),
       calisiyor_mu(true)
 {
@@ -27,7 +29,16 @@ Screen1View::~Screen1View()
 void Screen1View::setupScreen()
 {
     Screen1ViewBase::setupScreen();
-    ekraniGuncelle(x_degeri);
+
+    Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE, "Sicaklik: --");
+    Unicode::snprintf(textArea4Buffer, TEXTAREA4_SIZE, "Nem: --");
+    Unicode::snprintf(textArea3Buffer, TEXTAREA3_SIZE, "Basinc: --");
+    Unicode::snprintf(textArea2Buffer, TEXTAREA2_SIZE, "Renk: --");
+
+    textArea1.invalidate();
+    textArea4.invalidate();
+    textArea3.invalidate();
+    textArea2.invalidate();
 }
 
 void Screen1View::tearDownScreen()
@@ -35,143 +46,170 @@ void Screen1View::tearDownScreen()
     Screen1ViewBase::tearDownScreen();
 }
 
+/* Eski buton artik yok. Link hatasi olmasin diye fonksiyon burada kaliyor. */
 void Screen1View::butonBasildi()
 {
-    calisiyor_mu = !calisiyor_mu;
 }
 
 void Screen1View::handleTickEvent()
 {
     static uint32_t lastPacketCount = 0U;
-    static uint8_t sensorPage = 0U;
-    bool refreshNow = false;
 
-    /* Sensör paketi henüz gelmediyse eski sayaç devam etsin. */
     if (g_sensorPacketCount == 0U)
     {
-        if (!calisiyor_mu)
-        {
-            return;
-        }
-
-        saniye_sayaci++;
-
-        if (saniye_sayaci >= 120)
-        {
-            saniye_sayaci = 0;
-
-            if (x_degeri >= 20)
-            {
-                x_degeri = 0;
-            }
-            else
-            {
-                x_degeri += 2;
-            }
-
-            ekraniGuncelle(x_degeri);
-        }
-
         return;
     }
 
-    /* Yeni paket gelince mevcut sayfayı hemen güncelle. */
-    if (g_sensorPacketCount != lastPacketCount)
-    {
-        lastPacketCount = g_sensorPacketCount;
-        refreshNow = true;
-    }
-
-    /* Her yaklaşık 2 saniyede bir sonraki sensör değerine geç. */
-    if (calisiyor_mu)
-    {
-        saniye_sayaci++;
-
-        if (saniye_sayaci >= 120)
-        {
-            saniye_sayaci = 0;
-            sensorPage++;
-
-            if (sensorPage >= 7U)
-            {
-                sensorPage = 0U;
-            }
-
-            refreshNow = true;
-        }
-    }
-
-    if (!refreshNow)
+    /* Sadece yeni UART paketi geldiginde ekrani yenile */
+    if (g_sensorPacketCount == lastPacketCount)
     {
         return;
     }
 
-    switch (sensorPage)
-    {
-    case 0:
+    lastPacketCount = g_sensorPacketCount;
+
+    /* SICAKLIK */
     {
         int value = (int)g_temperature10;
         int absValue = (value < 0) ? -value : value;
 
         if (value < 0)
         {
-            Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                              "T-%d.%d", absValue / 10, absValue % 10);
+            Unicode::snprintf(
+                textArea1Buffer,
+                TEXTAREA1_SIZE,
+                "Sicaklik: -%d.%d",
+                absValue / 10,
+                absValue % 10
+            );
         }
         else
         {
-            Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                              "T%d.%d", absValue / 10, absValue % 10);
+            Unicode::snprintf(
+                textArea1Buffer,
+                TEXTAREA1_SIZE,
+                "Sicaklik: %d.%d",
+                absValue / 10,
+                absValue % 10
+            );
         }
-        break;
     }
 
-    case 1:
+    /* NEM */
     {
         int value = (int)g_humidity10;
         int absValue = (value < 0) ? -value : value;
 
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                          "H%d.%d", absValue / 10, absValue % 10);
-        break;
+        Unicode::snprintf(
+            textArea4Buffer,
+            TEXTAREA4_SIZE,
+            "Nem: %d.%d",
+            absValue / 10,
+            absValue % 10
+        );
     }
 
-    case 2:
+    /* BASINC */
     {
         int value = (int)g_pressure10;
         int absValue = (value < 0) ? -value : value;
 
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                          "P%d.%d", absValue / 10, absValue % 10);
-        break;
+        Unicode::snprintf(
+            textArea3Buffer,
+            TEXTAREA3_SIZE,
+            "Basinc: %d.%d",
+            absValue / 10,
+            absValue % 10
+        );
     }
 
-    case 3:
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                          "R%u", (unsigned int)g_red);
-        break;
 
-    case 4:
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                          "G%u", (unsigned int)g_green);
-        break;
+    /* RENK */
+    {
+        uint16_t r = g_red;
+        uint16_t g = g_green;
+        uint16_t b = g_blue;
+        uint16_t c = g_clear;
 
-    case 5:
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                          "B%u", (unsigned int)g_blue);
-        break;
+        uint16_t maxValue = r;
+        uint16_t minValue = r;
 
-    default:
-        Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE,
-                          "C%u", (unsigned int)g_clear);
-        break;
+        if (g > maxValue) maxValue = g;
+        if (b > maxValue) maxValue = b;
+
+        if (g < minValue) minValue = g;
+        if (b < minValue) minValue = b;
+
+        /* Isik cok azsa renk yok */
+        if (c < 10 || maxValue == 0)
+        {
+            Unicode::snprintf(
+                textArea2Buffer,
+                TEXTAREA2_SIZE,
+                "Renk: --"
+            );
+        }
+
+        /*
+         * Kanallar birbirine yakin ise ortam isigi kabul et.
+         * En yuksek ile en dusuk arasinda en az %35 fark olmali.
+         */
+        else if ((maxValue - minValue) * 100U < maxValue * 35U)
+        {
+            Unicode::snprintf(
+                textArea2Buffer,
+                TEXTAREA2_SIZE,
+                "Renk: --"
+            );
+        }
+
+        /* KIRMIZI */
+        else if ((r > g) && (r > b))
+        {
+            Unicode::snprintf(
+                textArea2Buffer,
+                TEXTAREA2_SIZE,
+                "Renk: Kirmizi"
+            );
+        }
+
+        /* YESIL */
+        else if ((g > r) && (g > b))
+        {
+            Unicode::snprintf(
+                textArea2Buffer,
+                TEXTAREA2_SIZE,
+                "Renk: Yesil"
+            );
+        }
+
+        /* MAVI */
+        else if ((b > r) && (b > g))
+        {
+            Unicode::snprintf(
+                textArea2Buffer,
+                TEXTAREA2_SIZE,
+                "Renk: Mavi"
+            );
+        }
+
+        else
+        {
+            Unicode::snprintf(
+                textArea2Buffer,
+                TEXTAREA2_SIZE,
+                "Renk: --"
+            );
+        }
     }
 
     textArea1.invalidate();
+    textArea4.invalidate();
+    textArea3.invalidate();
+    textArea2.invalidate();
 }
 
 void Screen1View::ekraniGuncelle(int deger)
 {
-    Unicode::snprintf(textArea1Buffer, TEXTAREA1_SIZE, "%d", deger);
-    textArea1.invalidate();
+    /* Eski sayaç fonksiyonu artik kullanilmiyor */
 }

@@ -1,354 +1,75 @@
-\# STM32H755 Sensor Node + STM32F746G TouchGFX Display
+# STM32H755 Sensor Node + STM32F746G TouchGFX Display
 
+A two-board embedded system. An STM32H755 reads temperature, humidity, pressure and color sensors over I2C and sends the measurements over UART to an STM32F746G-DISCO board, which shows them live on its LCD with a TouchGFX interface.
 
+![Demo](docs/images/demo.jpg)
 
-This project uses two STM32 boards for sensor reading and display.
-
-
-
-The STM32H755 reads several sensors over I2C and sends the measurements to an STM32F746G-DISCO board over UART. The F746G receives the data and displays the values on its LCD using TouchGFX.
-
-
-
-The main purpose of the project was to combine sensor communication, UART communication between two MCUs and a graphical interface in one system.
-
-
-
-\## Hardware
-
-
-
-STM32H755 side:
-
-
-
-\- TH09C temperature and humidity sensor
-
-\- BMP180 pressure sensor
-
-\- TCS34725 color sensor
-
-\- I2C communication
-
-\- UART transmission
-
-
-
-STM32F746G-DISCO side:
-
-
-
-\- UART reception
-
-\- Packet parsing
-
-\- TouchGFX
-
-\- Integrated LCD
-
-
-
-The general data flow is:
-
-
+## System overview
 
 ```text
-
-TH09C
-
-BMP180
-
-TCS34725
-
-&#x20;  |
-
-&#x20;  | I2C
-
-&#x20;  v
-
-STM32H755
-
-&#x20;  |
-
-&#x20;  | UART
-
-&#x20;  v
-
-STM32F746G-DISCO
-
-&#x20;  |
-
-&#x20;  v
-
-TouchGFX LCD
-
+TH09C    (temperature, humidity) --+
+BMP180   (pressure)              --+-- I2C1 --> STM32H755 -- UART --> STM32F746G-DISCO --> TouchGFX LCD
+TCS34725 (RGB color)             --+
 ```
 
-
-
-\## How it works
-
-
-
-The sensors are connected to the STM32H755 through the same I2C bus.
-
-
-
-The H755 reads temperature, humidity, pressure and color values. These values are collected and converted into a UART packet.
-
-
-
-The packet format is:
-
-
-
-```text
-
-$TEMP,HUM,PRESS,R,G,B,CLEAR\*
-
-```
-
-
-
-For example, a packet contains the following values:
-
-
-
-```text
-
-Temperature
-
-Humidity
-
-Pressure
-
-Red
-
-Green
-
-Blue
-
-Clear
-
-```
-
-
-
-UART transmission on the H755 side is handled with DMA.
-
-
-
-On the STM32F746G side, USART6 receives the incoming bytes. When a complete packet is received, the values are parsed and passed to the TouchGFX application.
-
-
-
-The LCD cycles through the received sensor values.
-
-
-
-\## Code structure
-
-
-
-I tried to keep the sensor and communication code separate from `main.c`.
-
-
-
-Most of the H755 application code is under:
-
-
-
-```text
-
-STM32H755\_SensorNode/CM7/Core/
-
-```
-
-
-
-The main files are:
-
-
-
-```text
-
-bmp180.c / bmp180.h
-
-th09c.c / th09c.h
-
-tcs34725.c / tcs34725.h
-
-sensor\_manager.c / sensor\_manager.h
-
-uart\_packet.c / uart\_packet.h
-
-frequency\_meter.c / frequency\_meter.h
-
-```
-
-
-
-`sensor\_manager` is used to collect the sensor readings in one place.
-
-
-
-`uart\_packet` is responsible for preparing and sending the data packet.
-
-
-
-The individual sensor files contain the I2C communication and conversion code for each sensor.
-
-
-
-The F746 project is located under:
-
-
-
-```text
-
-STM32F746G\_Display/
-
-```
-
-
-
-The TouchGFX screen code is under:
-
-
-
-```text
-
-STM32F746G\_Display/TouchGFX/gui/
-
-```
-
-
-
-\## Frequency measurement
-
-
-
-There is also a timer-based frequency measurement part in the H755 project.
-
-
-
-The related code is kept in:
-
-
-
-```text
-
-frequency\_meter.c
-
-frequency\_meter.h
-
-```
-
-
-
-This part uses an STM32 timer separately from the sensor communication code.
-
-
-
-\## Repository structure
-
-
-
-```text
-
-stm32-h755-f746-sensor-display/
-
-|
-
-|-- STM32H755\_SensorNode/
-
-|
-
-|-- STM32F746G\_Display/
-
-|
-
-|-- docs/
-
-|   |-- images/
-
-|   `-- video/
-
-|
-
-`-- README.md
-
-```
-
-
-
-\## Wiring
-
-
-
-The wiring diagram will be added here together with the project photos.
-
-
-
-The important connections are:
-
-
-
-```text
-
-Sensors -> STM32H755 I2C
-
-
-
-STM32H755 UART TX -> STM32F746G USART6 RX
-
-
-
-STM32H755 GND -> STM32F746G GND
-
-```
-
-
+## Wiring
+
+| From | To |
+| --- | --- |
+| Sensors SCL | STM32H755 PB8 (I2C1_SCL) |
+| Sensors SDA | STM32H755 PB9 (I2C1_SDA) |
+| STM32H755 PB6 (USART1_TX) | STM32F746G PC7 / D0 (USART6_RX) |
+| STM32H755 GND | STM32F746G GND |
 
 The I2C bus uses pull-up resistors on SDA and SCL.
 
+| Sensor | 7-bit I2C address |
+| --- | --- |
+| TH09C | 0x43 |
+| BMP180 | 0x77 |
+| TCS34725 | 0x29 |
 
+## UART protocol
 
-\## Demo
+115200 baud, 8N1. A new packet is sent after each sensor read, followed by a 500 ms delay:
 
+```text
+$TEMP,HUM,PRESS,R,G,B,CLEAR*\r\n
+```
 
+Temperature, humidity and pressure are sent as integers multiplied by 10. Example:
 
-A short hardware demo will also be added.
+```text
+$254,522,10030,31,41,32,101*   ->  25.4 °C, 52.2 %RH, 1003.0 hPa
+```
 
+## How it works
 
+**STM32H755 (Cortex-M7 core)**: `sensor_manager` reads the three sensors through separate I2C drivers. If the BMP180 or TCS34725 fails to initialize, it is tried again on the next cycle. `main.c` builds and transmits the packet.
 
-The demo will show the STM32H755 reading the sensors and sending the values to the STM32F746G display in real time.
+**STM32F746G**: USART6 is configured at register level. A receive interrupt parses the packet byte by byte and accepts it only if all seven fields are present. The TouchGFX view refreshes when a new packet arrives.
 
+**Color detection**: the dominant RGB channel is shown as red, green or blue (`Kirmizi`, `Yesil`, `Mavi`). If the light is too low, or the difference between the highest and lowest channel is under 35% of the highest, the screen shows `--`.
 
+## Code structure
 
-\## Tools
+```text
+STM32H755_SensorNode/CM7/Core/   sensor drivers, sensor_manager, packet transmission
+STM32F746G_Display/Core/         USART6 receiver and packet parser (main.c)
+STM32F746G_Display/TouchGFX/gui/ screen code
+```
 
+`uart_packet` (a DMA-based sender) and `frequency_meter` (timer input capture) are also in the H755 project but are not used by the current main loop.
 
+## Building
 
-\- STM32CubeMX
+1. Open `STM32F746G_Display/TouchGFX/HelloWorld.touchgfx` in TouchGFX Designer (4.26.1) and generate the code. The generated files and the TouchGFX library are not stored in this repository.
+2. Build and flash each project with STM32CubeIDE.
 
-\- STM32CubeIDE
+## Tools
 
-\- STM32 HAL
+STM32CubeMX, STM32CubeIDE, STM32 HAL, TouchGFX Designer, FreeRTOS, Git
 
-\- TouchGFX Designer
+## Author
 
-\- FreeRTOS
-
-\- Git
-
-
-
-\## Author
-
-
-
-Öner Hoşgel  
-
-Electrical-Electronics Engineering
-
+Öner Hoşgel, Electrical-Electronics Engineering
