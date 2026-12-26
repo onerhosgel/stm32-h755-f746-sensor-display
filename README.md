@@ -2,9 +2,9 @@
 
 A two-board embedded system. An STM32H755 reads temperature, humidity, pressure and color sensors over I2C and sends the measurements over UART to an STM32F746G-DISCO board, which shows them live on its LCD with a TouchGFX interface.
 
-[![Demo](docs/images/demo.gif)](docs/video/demo.mp4)
+[![Demo](docs/images/demo.gif)](docs/video/demo.mp4?raw=true)
 
-The preview is sped up 3x. [Watch the full video](docs/video/demo.mp4)
+The preview is sped up 3x. [Download the full video (8 MB)](docs/video/demo.mp4?raw=true)
 
 ## System overview
 
